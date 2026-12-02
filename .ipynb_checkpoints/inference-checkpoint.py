@@ -3,6 +3,7 @@ import torch.nn as nn
 from torch.nn import functional as F
 import tiktoken
 from dataclasses import dataclass
+import time
 
 # ==========================================
 # 1. Model Definitions
@@ -147,15 +148,26 @@ def generate(prompt, max_new_tokens=100, temperature=0.8):
         
     return enc.decode(x[0].tolist())
 
-print("\nModel loaded! Type a prompt to start (or 'quit' to exit):")
-while True:
-    prompt = input("\nPrompt: ")
-    if prompt.lower() in ['quit', 'exit']:
-        break
-    if prompt.strip() == "":
-        prompt = "Once upon a time"
+# print("\nModel loaded! Type a prompt to start (or 'quit' to exit):")
+
+prompt = "Artificial intelligence is"
+print(f"Prompt: {prompt}")
+start_time = time.time()
+output = generate(prompt, max_new_tokens=1000, temperature=0.8)
+end_time = time.time()
+
+print(f"\nGenerated in {end_time - start_time:.2f} seconds.")
+print(f"Output: {output}")
+
+
+# while True:
+#     prompt = input("\nPrompt: ")
+#     if prompt.lower() in ['quit', 'exit']:
+#         break
+#     if prompt.strip() == "":
+#         prompt = "Once upon a time"
         
-    print("\n--- Generating ---")
-    output = generate(prompt, max_new_tokens=150, temperature=0.8)
-    print(output)
-    print("------------------")
+#     print("\n--- Generating ---")
+#     output = generate(prompt, max_new_tokens=150, temperature=0.8)
+#     print(output)
+#     print("------------------")
