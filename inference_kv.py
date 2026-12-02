@@ -120,6 +120,9 @@ checkpoint = torch.load(checkpoint_path, map_location=device)
 
 config = checkpoint['config']
 model = GPT(config)
+model.eval()
+
+quantized_model = torch.quantization.quantize_dynamic(model, {nn.Linear}, dtype=torch.qint8)
 
 state_dict = checkpoint['model']
 filtered_state_dict = {k: v for k, v in state_dict.items() if not k.endswith('attn.bias')}
@@ -127,7 +130,19 @@ filtered_state_dict = {k: v for k, v in state_dict.items() if not k.endswith('at
 model.load_state_dict(filtered_state_dict, strict=False)
 
 model.to(device)
-model.eval()
+
+
+import io
+def get_model_size(m):
+    buf = io.BytesIO()
+    torch.save(m.state_dict(), buf)
+    return buf.getbuffer().nbytes
+
+original_size = get_model_size(model)
+quantized_size = get_model_size(quantized_model)
+print(f"Original: {original_size / 1e6:.1f} MB")
+print(f"Quantized: {quantized_size / 1e6:.1f} MB")
+print(f"Compression: {original_size / quantized_size:.1f}x smaller")
 
 # ==========================================
 # 3. Generation
