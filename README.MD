@@ -5,7 +5,7 @@ A from-scratch PyTorch implementation of the GPT-2 (124M) architecture, pretrain
 
 Final Validation Loss: 3.0547 after 19,073 training steps.
 
-gpt-from-sc/GPT-2 124M/loss_curve.png
+![Loss Curve](loss_curve.png)
 
 Training Throughput: ~178,000 tokens/sec (with torch.compile and bfloat16 on a single A100 - 80 GB).
 
@@ -26,11 +26,18 @@ I later added 2 optimisations to go above andbeyond the original tutorial.
 1. KV Cache implementation (noticeable speedup)
 
 
-KV Cache (inference_kv.py): Caches Key and Value matrices during generation, reducing per-token latency for long sequences. This converts generation complexity from O(T^2) to O(T)
+KV Cache (inference_kv.py): Caches Key and Value matrices during generation, reducing per-token latency for long sequences. This converts generation complexity from O(T^2) to O(T).
+In our case, running inference.py andinference_kv.py with thesame seed prompt for 1000 tokens -> KV implementation generates the entire response in 5.25 seconds wi=hile the non-kv inference takes 5.42 seconds for generation!
+From what I understand the speed up is super small due to:
+1. the size of the output tokens -> at 200 tokens the speedup is barely noticeable, so I scaled it to 1000 tokens - it would be much more visible at around 5000 or 10000 tokens but the GPT-2 max generation length is 1024 :(.
+2. the a100 80gb is INSANELY fast, and the kv cache implementation forces the generation loop to kind of stop and create a new instance in ram to STORE the KV, which is what causesthe SLOWING of the kv implementation. So at small token lenghts, theraw power of the a100 beats the I/O speed of my setup!!! (crazy right)
 
 2. Float 32 to INT8 quantsation
 
 Dynamic Quantization (inference.py): Converts the model's Linear layers to 8-bit integers (int8) -> reducing the model size from 498 MB to 281.8 MB (1.8x smaller) without retraining.
+
+![Quantization Result](quantization_result.png)
+
 
 # Quick start!
 Install dependencies:
